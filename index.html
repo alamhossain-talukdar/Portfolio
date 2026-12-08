@@ -1229,15 +1229,27 @@ if (contactForm) {
     formData.append('_captcha', 'false');
     formData.append('_template', 'table');
 
+    formData.append('_replyto', formData.get('email') || '');
+
     fetch('https://formsubmit.co/ajax/alamhossain.talukdar@gmail.com', {
       method: 'POST',
       headers: { 'Accept': 'application/json' },
       body: formData
     })
-    .then(res => res.json())
-    .then(() => {
-      alert('Thank you! Your message has been received. I will respond within 24 hours.');
-      contactForm.reset();
+    .then(res => res.json().catch(() => ({})).then(data => ({ ok: res.ok, data })))
+    .then(({ ok, data }) => {
+      // FormSubmit answers with JSON even when it did NOT deliver the mail
+      // (e.g. the address is not activated yet), so check its "success" flag.
+      const delivered = ok && String(data.success) === 'true';
+      if (delivered) {
+        alert('Thank you! Your message has been sent. I will respond within 24 hours.');
+        contactForm.reset();
+      } else {
+        console.error('FormSubmit response:', data);
+        alert('Your message could not be sent' +
+          (data.message ? ' (' + data.message + ')' : '') +
+          '. Please email alamhossain.talukdar@gmail.com directly.');
+      }
     })
     .catch(() => {
       alert('Sorry, something went wrong sending your message. Please email alamhossain.talukdar@gmail.com directly.');
